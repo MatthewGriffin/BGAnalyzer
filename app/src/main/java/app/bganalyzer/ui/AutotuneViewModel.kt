@@ -143,7 +143,8 @@ class AutotuneViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY_PEAK = "insulin_peak"
         const val KEY_DAYS = "autotune_days"
         /** Peak times AAPS uses: rapid-acting 75, ultra-rapid (Fiasp) 55, Lyumjev 45. */
-        val DAY_CHOICES = listOf(5, 7, 14, 21, 30)
+        /** Nothing under 14: an hour needs 10 usable days to reach high confidence, so a shorter run could never support a change. */
+        val DAY_CHOICES = listOf(14, 21, 30)
         val INSULIN_PEAKS = listOf(75, 55, 45)
         private const val HOUR_MS = 3_600_000L
         const val DAY_MS = 24 * HOUR_MS

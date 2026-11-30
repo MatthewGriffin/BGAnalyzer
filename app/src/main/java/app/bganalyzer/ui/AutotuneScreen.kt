@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import app.bganalyzer.R
 import app.bganalyzer.autotune.AutotuneAdvice
 import app.bganalyzer.autotune.AutotuneAdvisor
+import app.bganalyzer.autotune.HourAdvice
+import app.bganalyzer.autotune.HourVerdict
 import app.bganalyzer.autotune.SkippedSummary
 import app.bganalyzer.domain.GlucoseUnit
 import app.bganalyzer.domain.format
@@ -138,40 +140,22 @@ private fun AutotuneResultCards(s: AutotuneState.Done, unit: GlucoseUnit, onClea
         Column {
             val hoursSorted = a.hours.sortedBy { it.hour }
             if (hoursSorted.size == 24) {
-                BasalStepChart(hoursSorted.map { it.current }, hoursSorted.map { AutotuneAdvisor.roundToPumpStep(it.suggested) })
+                BasalStepChart(hoursSorted.map { it.current }, hoursSorted.map { HourVerdict.shownRate(it) })
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Dot(MaterialTheme.colorScheme.outline); Text(stringResource(R.string.autotune_col_now), style = MaterialTheme.typography.labelSmall) }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Dot(MaterialTheme.colorScheme.primary); Text(stringResource(R.string.autotune_col_suggested), style = MaterialTheme.typography.labelSmall) }
                 }
             }
-            val w = listOf(1f, 1f, 1.2f, 1f, 0.6f)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            TableRow(
-                listOf(stringResource(R.string.autotune_col_time), stringResource(R.string.autotune_col_now), stringResource(R.string.autotune_col_suggested), stringResource(R.string.autotune_col_change), stringResource(R.string.autotune_col_conf_short)),
-                w, header = true,
-            )
-            a.hours.forEach { h ->
-                // the profile as it is; only the suggestion is rounded to what a pump accepts
-                val now = h.current
-                val sug = AutotuneAdvisor.roundToPumpStep(h.suggested)
-                val change = if (now > 0) (sug / now - 1) * 100 else 0.0
-                TableRow(
-                    listOf(hourLabel(h.hour), rate(now), rate(sug), String.format(Locale.getDefault(), "%+.0f%%", change), "●"), w,
-                    colours = listOf(null, null, null, null, confidenceColor(h.confidence)),
-                    note = listOfNotNull(
-                        h.heldReason?.let { stringResource(R.string.autotune_held, rate(AutotuneAdvisor.roundToPumpStep(h.tuned)), it) },
-                        if (h.heldReason == null && change >= 10) stringResource(R.string.autotune_why_up) else null,
-                        if (h.heldReason == null && change <= -10) stringResource(R.string.autotune_why_down) else null,
-                        s.previous?.rates?.getOrNull(h.hour)?.takeIf { kotlin.math.abs(it - sug) >= 0.1 }?.let { stringResource(R.string.autotune_last_run_row, rate(it)) },
-                        if (h.limited && h.heldReason == null) stringResource(R.string.autotune_limited) else null,
-                        if (h.unsteady && h.swingMgdlPerHour != null) stringResource(R.string.autotune_unsteady, unit.format(h.swingMgdlPerHour), unit.label) else null,
-                    ).joinToString(" ").ifEmpty { null },
-                )
+            VerdictKey()
+            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                hoursSorted.forEach { h -> HourRow(h, s.previous?.rates?.getOrNull(h.hour), unit) }
             }
             val totalNow = a.hours.sumOf { it.current }
-            val totalSug = a.hours.sumOf { AutotuneAdvisor.roundToPumpStep(it.suggested) }
-            TableRow(listOf(stringResource(R.string.autotune_total), rate(totalNow), rate(totalSug), String.format(Locale.getDefault(), "%+.0f%%", if (totalNow > 0) (totalSug / totalNow - 1) * 100 else 0.0), ""), w, header = true)
-            Text(stringResource(R.string.autotune_conf_legend), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            val totalSug = a.hours.sumOf { HourVerdict.shownRate(it) }
+            Column(Modifier.padding(top = 10.dp)) {
+                FactRow(stringResource(R.string.autotune_total), stringResource(R.string.autotune_total_value, rate(totalNow), rate(totalSug), String.format(Locale.getDefault(), "%+.0f%%", if (totalNow > 0) (totalSug / totalNow - 1) * 100 else 0.0)))
+            }
+            Text(stringResource(R.string.autotune_total_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             Text(stringResource(R.string.autotune_basal_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
         }
     }
@@ -187,34 +171,32 @@ private fun AutotuneResultCards(s: AutotuneState.Done, unit: GlucoseUnit, onClea
     }
 }
 
-/** The answer to "what should I do": one headline and counts, from the hourly suggestions. Advice only: nothing is changed. */
+/** The answer to "what should I do": one headline and a count of each verdict. Advice only: nothing is changed. */
 @Composable
 private fun ActionSummary(a: AutotuneAdvice, previous: PreviousRun?) {
-    val rows = a.hours.map { h ->
-        val sug = AutotuneAdvisor.roundToPumpStep(h.suggested)
-        h to (if (h.current > 0) (sug / h.current - 1) * 100 else 0.0)
-    }
-    val raised = rows.count { it.second >= 10 }
-    val lowered = rows.count { it.second <= -10 }
-    val held = a.hours.count { it.heldReason != null }
-    val lowConf = a.hours.count { it.confidence == app.bganalyzer.domain.Confidence.LOW }
-    val biggest = rows.filter { it.first.heldReason == null }.maxByOrNull { kotlin.math.abs(it.second) }
+    val counts = a.hours.groupingBy { HourVerdict.of(it) }.eachCount()
+    fun count(v: HourVerdict) = counts[v] ?: 0
     val tooEarly = a.daysTuned < 5
     val headline = when {
         tooEarly -> stringResource(R.string.autotune_sum_early, a.daysTuned)
-        raised + lowered == 0 && held == 0 -> stringResource(R.string.autotune_sum_fine)
-        biggest != null && kotlin.math.abs(biggest.second) >= 10 -> stringResource(R.string.autotune_sum_change, hourLabel(biggest.first.hour), String.format(Locale.getDefault(), "%+.0f%%", biggest.second))
-        else -> stringResource(R.string.autotune_sum_held_only)
+        count(HourVerdict.SUPPORTED) > 0 -> stringResource(R.string.autotune_sum_supported, count(HourVerdict.SUPPORTED))
+        count(HourVerdict.CAUTION) > 0 -> stringResource(R.string.autotune_sum_caution, count(HourVerdict.CAUTION))
+        count(HourVerdict.NOT_RECOMMENDED) > 0 -> stringResource(R.string.autotune_sum_none_recommended)
+        else -> stringResource(R.string.autotune_sum_fine)
     }
     SectionCard(stringResource(R.string.autotune_sum_title)) {
         Text(headline, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         TileRow {
-            StatTile(raised.toString(), stringResource(R.string.autotune_sum_raised))
-            StatTile(lowered.toString(), stringResource(R.string.autotune_sum_lowered))
+            VerdictTile(HourVerdict.SUPPORTED, count(HourVerdict.SUPPORTED))
+            VerdictTile(HourVerdict.CAUTION, count(HourVerdict.CAUTION))
         }
         TileRow {
-            StatTile(held.toString(), stringResource(R.string.autotune_sum_held))
-            StatTile(lowConf.toString(), stringResource(R.string.autotune_sum_low_conf))
+            VerdictTile(HourVerdict.NOT_RECOMMENDED, count(HourVerdict.NOT_RECOMMENDED))
+            VerdictTile(HourVerdict.NO_CHANGE, count(HourVerdict.NO_CHANGE))
+        }
+        // a 14 day run can still fall short when days are skipped (a recent profile change, pump off, excluded)
+        if (!tooEarly && a.daysTuned < AutotuneAdvisor.HIGH_MIN_DAYS) {
+            Text(stringResource(R.string.autotune_no_green_yet, a.daysTuned, AutotuneAdvisor.HIGH_MIN_DAYS), style = MaterialTheme.typography.bodyMedium)
         }
         if (previous != null) {
             val moved = a.hours.count { kotlin.math.abs(AutotuneAdvisor.roundToPumpStep(it.suggested) - previous.rates[it.hour]) >= 0.1 }
@@ -232,10 +214,17 @@ private fun shareText(a: AutotuneAdvice, unit: GlucoseUnit): String = buildStrin
     appendLine("Insulin sensitivity ${unit.label}/U: now ${unit.format(a.currentIsf)}, suggested ${unit.format(a.tunedIsf)}")
     appendLine("Carb ratio g/U: now ${String.format(Locale.US, "%.1f", a.currentCarbRatio)}, suggested ${String.format(Locale.US, "%.1f", a.tunedCarbRatio)}")
     appendLine()
-    appendLine("Hour  Now  Suggested  Confidence")
+    appendLine("Hour  Now  Suggested  Verdict")
     a.hours.forEach { h ->
-        appendLine("${hourLabel(h.hour)}  ${String.format(Locale.US, "%.2f", h.current)}  ${String.format(Locale.US, "%.2f", AutotuneAdvisor.roundToPumpStep(h.suggested))}  ${h.confidence.name.lowercase()}")
+        appendLine("${hourLabel(h.hour)}  ${String.format(Locale.US, "%.2f", h.current)}  ${String.format(Locale.US, "%.2f", HourVerdict.shownRate(h))}  ${shareWord(HourVerdict.of(h))}")
     }
     appendLine()
     append("Check any change with your diabetes care team before using it.")
+}
+
+private fun shareWord(v: HourVerdict) = when (v) {
+    HourVerdict.SUPPORTED -> "supported"
+    HourVerdict.CAUTION -> "caution"
+    HourVerdict.NOT_RECOMMENDED -> "NOT recommended"
+    HourVerdict.NO_CHANGE -> "no change"
 }
