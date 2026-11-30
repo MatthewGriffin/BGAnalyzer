@@ -28,4 +28,12 @@ class ConnectionErrorsTest {
         assertFalse(shown, shown.contains("abc123"))
         assertTrue(shown, shown.contains("token=(hidden)"))
     }
+
+    @Test
+    fun serverSelectionTimeoutBecomesPlainWords() {
+        val raw = "Timed out while waiting for a server that matches X. Client view: {address=h.example:27017, exception={java.net.ConnectException: isConnected failed: ENETUNREACH (Network is unreachable)}}"
+        val shown = ConnectionErrors.describe(RuntimeException(raw))
+        assertTrue(shown, shown.startsWith("Could not reach the database: this network"))
+        assertFalse(shown, shown.contains("27017"))
+    }
 }

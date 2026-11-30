@@ -25,6 +25,7 @@ object NightscoutMongo {
     fun open(uri: String, dnsClient: DnsClient = AndroidDnsClient()): MongoClient {
         val settings = MongoClientSettings.builder()
             .dnsClient(dnsClient)
+            .inetAddressResolver(UsableAddresses)
             .applyConnectionString(ConnectionString(uri.trim(), dnsClient))
             .applicationName("BGAnalyzer")
             .applyToClusterSettings { it.serverSelectionTimeout(15, TimeUnit.SECONDS) }
