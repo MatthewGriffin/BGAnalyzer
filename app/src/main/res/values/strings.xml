@@ -224,8 +224,6 @@
     <string name="tile_bolus_day">U bolus/day</string>
     <string name="treat_bolus_note">Bolus includes automatic micro-boluses, not basal.</string>
     <string name="autotune_result_title">Result</string>
-    <string name="autotune_col_conf_short">Conf.</string>
-    <string name="autotune_conf_legend">Confidence: green high, amber medium, red low.</string>
     <string name="patterns_short_in_range">In range</string>
     <string name="patterns_fact_average">Average</string>
     <string name="patterns_fact_swing">Swing</string>
@@ -238,13 +236,7 @@
     <string name="autotune_limited">This is the largest change one run may make; the real need may be further out.</string>
     <string name="autotune_sum_title">What to do now</string>
     <string name="autotune_sum_early">Waiting for more days: %1$d of 5 so far. Results count once there are at least 5 days on the current profile.</string>
-    <string name="autotune_sum_fine">Your basal looks about right. No hour needs a change of 10 percent or more.</string>
-    <string name="autotune_sum_change">The biggest suggested change is at %1$s (%2$s). Review the hours below before changing anything.</string>
-    <string name="autotune_sum_held_only">Increases were held back because of lows. Nothing else needs a change.</string>
-    <string name="autotune_sum_raised">hours raised</string>
-    <string name="autotune_sum_lowered">hours lowered</string>
-    <string name="autotune_sum_held">held for lows</string>
-    <string name="autotune_sum_low_conf">low-confidence hours</string>
+    <string name="autotune_sum_fine">No hour needs a change of a pump step or more.</string>
     <string name="autotune_responsibility">You are responsible for any change you make to basal rates or other pump settings. These are suggestions only: check them with your diabetes care team first.</string>
     <string name="backup_card_title">Encrypted backup</string>
     <string name="connection_card_source">Nightscout source</string>
@@ -287,4 +279,20 @@
     <string name="stale_channel">Data stopped</string>
     <string name="stale_title">No glucose data</string>
     <string name="stale_text">The newest reading is more than %1$d hours old. Check your sensor, phone or uploader.</string>
+    <string name="verdict_supported">✓ Supported</string>
+    <string name="verdict_caution">! Caution</string>
+    <string name="verdict_not_recommended">✕ Not recommended</string>
+    <string name="verdict_no_change">No change</string>
+    <string name="verdict_supported_means">High confidence: 10 or more usable days with enough data in this hour.</string>
+    <string name="verdict_caution_means">Medium confidence: look closely before using it.</string>
+    <string name="verdict_not_recommended_means">Low confidence, or an increase held back because of lows. Do not use it.</string>
+    <string name="verdict_low_data">Too little reliable data for this hour.</string>
+    <string name="verdict_keep_rate">Keep %1$s U/h</string>
+    <string name="verdict_rate_change">%1$s → %2$s U/h  (%3$s)</string>
+    <string name="autotune_total_value">%1$s → %2$s U (%3$s)</string>
+    <string name="autotune_total_note">The suggested total counts every suggested rate shown, including any marked not recommended.</string>
+    <string name="autotune_sum_supported">%1$d hours have supported changes. Check them below with your care team before changing anything.</string>
+    <string name="autotune_sum_caution">No supported changes. %1$d hours are marked caution.</string>
+    <string name="autotune_sum_none_recommended">No changes are recommended from this run.</string>
+    <string name="autotune_no_green_yet">Only %1$d usable days, so nothing can be marked supported yet. That needs at least %2$d.</string>
 </resources>

@@ -57,6 +57,9 @@ object AutotuneAdvisor {
     const val UNSTEADY_FLOOR_MGDL_PER_H = 18.0
     private const val MIN_SWING_HOURS = 1.0
 
+    /** Fewer usable days than this and no hour can be high confidence. */
+    const val HIGH_MIN_DAYS = 10
+
     /** Share of days with a low in an hour of day that stops a basal increase there. */
     const val LOW_DAY_SHARE = 0.10
 
@@ -97,13 +100,14 @@ object AutotuneAdvisor {
             val untuned = result.tuned.basalUnTuned[h] - result.original.basalUnTuned[h]
             val conf = when {
                 result.daysTuned < 5 || untuned >= result.daysTuned / 2 -> Confidence.LOW
-                result.daysTuned >= 10 && untuned == 0 -> Confidence.HIGH
+                result.daysTuned >= HIGH_MIN_DAYS && untuned == 0 -> Confidence.HIGH
                 else -> Confidence.MEDIUM
             }
             val swing = swings[h]
             val unsteady = swing != null && typical != null && swing > UNSTEADY_RATIO * typical && swing >= UNSTEADY_FLOOR_MGDL_PER_H
             val finalConf = if (!unsteady) conf else when (conf) { Confidence.HIGH -> Confidence.MEDIUM; else -> Confidence.LOW }
-            val limited = cur > 0 && (new >= cur * limits.autosensMax - 1e-6 || new <= cur * limits.autosensMin + 1e-6)
+            // only a rate sitting on a limit was stopped by it (rates are kept to 3 decimals); one filled from its neighbours can end past it
+            val limited = cur > 0 && (kotlin.math.abs(new - cur * limits.autosensMax) <= 0.0015 || kotlin.math.abs(new - cur * limits.autosensMin) <= 0.0015)
             HourAdvice(h, cur, new, if (held != null) cur else new, held, finalConf, swing, unsteady, limited)
         }
         return AutotuneAdvice(
