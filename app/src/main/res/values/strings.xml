@@ -286,7 +286,6 @@
     <string name="verdict_supported_means">High confidence: 10 or more usable days with enough data in this hour.</string>
     <string name="verdict_caution_means">Medium confidence: look closely before using it.</string>
     <string name="verdict_not_recommended_means">Low confidence, or an increase held back because of lows. Do not use it.</string>
-    <string name="verdict_low_data">Too little reliable data for this hour.</string>
     <string name="verdict_keep_rate">Keep %1$s U/h</string>
     <string name="verdict_rate_change">%1$s → %2$s U/h  (%3$s)</string>
     <string name="autotune_total_value">%1$s → %2$s U (%3$s)</string>
@@ -295,4 +294,18 @@
     <string name="autotune_sum_caution">No supported changes. %1$d hours are marked caution.</string>
     <string name="autotune_sum_none_recommended">No changes are recommended from this run.</string>
     <string name="autotune_no_green_yet">Only %1$d usable days, so nothing can be marked supported yet. That needs at least %2$d.</string>
+    <string name="why_few_days">Only %1$d days of data, which is too few for any hour to be reliable.</string>
+    <string name="why_mostly_filled">Mostly filled in from neighbouring hours (%1$d of %2$d days), so there is little data of its own here.</string>
+    <string name="why_under_ten">Only %1$d usable days; %2$d are needed for a supported change.</string>
+    <string name="why_some_filled">Filled in from neighbouring hours on %1$d of %2$d days.</string>
+    <string name="why_full">%1$d days with enough data in this hour, none filled in.</string>
+    <string name="why_supported">Supported: %1$s</string>
+    <string name="why_caution">Caution: %1$s</string>
+    <string name="why_not_recommended">Not recommended: %1$s</string>
+    <string name="why_no_change">Autotune is within one pump step (0.05 U/h) of your current rate. %1$s</string>
+    <string name="autotune_same_rounded">Autotune\'s value is the same as yours once rounded, so keep it. %1$s</string>
+    <string name="autotune_basis_isf">Based on %1$d insulin-only readings.</string>
+    <string name="autotune_basis_cr">Based on %1$d meals.</string>
+    <string name="autotune_changed_isf">Suggested from %1$d insulin-only readings: enough evidence, but check it before using it.</string>
+    <string name="autotune_changed_cr">Suggested from %1$d meals: enough evidence, but check it before using it.</string>
 </resources>

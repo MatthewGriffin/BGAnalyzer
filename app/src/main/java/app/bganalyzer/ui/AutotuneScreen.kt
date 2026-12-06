@@ -28,6 +28,7 @@ import app.bganalyzer.autotune.AutotuneAdvice
 import app.bganalyzer.autotune.AutotuneAdvisor
 import app.bganalyzer.autotune.HourAdvice
 import app.bganalyzer.autotune.HourVerdict
+import app.bganalyzer.autotune.ValueChoice
 import app.bganalyzer.autotune.SkippedSummary
 import app.bganalyzer.domain.GlucoseUnit
 import app.bganalyzer.domain.format
@@ -121,15 +122,29 @@ private fun AutotuneResultCards(s: AutotuneState.Done, unit: GlucoseUnit, onClea
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             TableRow(listOf("", stringResource(R.string.autotune_col_now), stringResource(R.string.autotune_col_suggested)), w, header = true)
             val keep = stringResource(R.string.autotune_keep)
+            val isf = ValueChoice.of(a.currentIsf, a.tunedIsf, !lowIsf) { unit.format(it) }
+            val cr = ValueChoice.of(a.currentCarbRatio, a.tunedCarbRatio, !lowCr) { String.format(Locale.getDefault(), "%.1f", it) }
+            val sameRoundedIsf = stringResource(R.string.autotune_same_rounded, stringResource(R.string.autotune_basis_isf, a.isfPoints))
+            val sameRoundedCr = stringResource(R.string.autotune_same_rounded, stringResource(R.string.autotune_basis_cr, a.mealsUsed))
             TableRow(
-                listOf(stringResource(R.string.autotune_row_isf, unit.label), unit.format(a.currentIsf), if (lowIsf) keep else unit.format(a.tunedIsf)), w,
-                colours = listOf(null, null, if (lowIsf) MaterialTheme.colorScheme.onSurfaceVariant else confidenceColor(app.bganalyzer.domain.Confidence.HIGH)),
-                note = if (lowIsf) stringResource(R.string.autotune_isf_too_little, a.isfPoints, AutotuneAdvisor.MIN_ISF_POINTS) else null,
+                listOf(stringResource(R.string.autotune_row_isf, unit.label), unit.format(a.currentIsf), if (isf.kept) keep else isf.text), w,
+                colours = listOf(null, null, if (isf.kept) MaterialTheme.colorScheme.onSurfaceVariant else confidenceColor(app.bganalyzer.domain.Confidence.HIGH)),
+                note = when {
+                    lowIsf -> stringResource(R.string.autotune_isf_too_little, a.isfPoints, AutotuneAdvisor.MIN_ISF_POINTS)
+                    isf.sameWhenRounded -> sameRoundedIsf
+                    else -> stringResource(R.string.autotune_changed_isf, a.isfPoints)
+                },
+                noteIsWarning = lowIsf,
             )
             TableRow(
-                listOf(stringResource(R.string.autotune_row_cr), String.format(Locale.getDefault(), "%.1f", a.currentCarbRatio), if (lowCr) keep else String.format(Locale.getDefault(), "%.1f", a.tunedCarbRatio)), w,
-                colours = listOf(null, null, if (lowCr) MaterialTheme.colorScheme.onSurfaceVariant else confidenceColor(app.bganalyzer.domain.Confidence.HIGH)),
-                note = if (lowCr) stringResource(R.string.autotune_cr_too_little, a.mealsUsed, AutotuneAdvisor.MIN_MEALS) else null,
+                listOf(stringResource(R.string.autotune_row_cr), String.format(Locale.getDefault(), "%.1f", a.currentCarbRatio), if (cr.kept) keep else cr.text), w,
+                colours = listOf(null, null, if (cr.kept) MaterialTheme.colorScheme.onSurfaceVariant else confidenceColor(app.bganalyzer.domain.Confidence.HIGH)),
+                note = when {
+                    lowCr -> stringResource(R.string.autotune_cr_too_little, a.mealsUsed, AutotuneAdvisor.MIN_MEALS)
+                    cr.sameWhenRounded -> sameRoundedCr
+                    else -> stringResource(R.string.autotune_changed_cr, a.mealsUsed)
+                },
+                noteIsWarning = lowCr,
             )
             Text(stringResource(R.string.autotune_isf_cr_note), style = MaterialTheme.typography.bodySmall)
         }
@@ -211,8 +226,10 @@ private fun ActionSummary(a: AutotuneAdvice, previous: PreviousRun?) {
 private fun shareText(a: AutotuneAdvice, unit: GlucoseUnit): String = buildString {
     appendLine("BGAnalyzer Autotune suggestion (advice only, not applied anywhere)")
     appendLine("Days used: ${a.daysTuned}")
-    appendLine("Insulin sensitivity ${unit.label}/U: now ${unit.format(a.currentIsf)}, suggested ${unit.format(a.tunedIsf)}")
-    appendLine("Carb ratio g/U: now ${String.format(Locale.US, "%.1f", a.currentCarbRatio)}, suggested ${String.format(Locale.US, "%.1f", a.tunedCarbRatio)}")
+    val isf = ValueChoice.of(a.currentIsf, a.tunedIsf, a.isfPoints >= AutotuneAdvisor.MIN_ISF_POINTS) { unit.format(it) }
+    val cr = ValueChoice.of(a.currentCarbRatio, a.tunedCarbRatio, a.mealsUsed >= AutotuneAdvisor.MIN_MEALS) { String.format(Locale.US, "%.1f", it) }
+    appendLine("Insulin sensitivity ${unit.label}/U: now ${unit.format(a.currentIsf)}, ${if (isf.kept) "keep" else "suggested " + isf.text}")
+    appendLine("Carb ratio g/U: now ${String.format(Locale.US, "%.1f", a.currentCarbRatio)}, ${if (cr.kept) "keep" else "suggested " + cr.text}")
     appendLine()
     appendLine("Hour  Now  Suggested  Verdict")
     a.hours.forEach { h ->
