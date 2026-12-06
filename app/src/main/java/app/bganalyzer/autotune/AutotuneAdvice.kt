@@ -23,6 +23,9 @@ data class HourAdvice(
     val unsteady: Boolean = false,
     /** Autotune hit the largest change a run may make here (the autosens limits), so the true need may be further out. */
     val limited: Boolean = false,
+    /** Days the run used, and on how many of them this hour had too little data of its own and was filled in from its neighbours. */
+    val daysUsed: Int = 0,
+    val filledDays: Int = 0,
 )
 
 data class AutotuneAdvice(
@@ -108,7 +111,7 @@ object AutotuneAdvisor {
             val finalConf = if (!unsteady) conf else when (conf) { Confidence.HIGH -> Confidence.MEDIUM; else -> Confidence.LOW }
             // only a rate sitting on a limit was stopped by it (rates are kept to 3 decimals); one filled from its neighbours can end past it
             val limited = cur > 0 && (kotlin.math.abs(new - cur * limits.autosensMax) <= 0.0015 || kotlin.math.abs(new - cur * limits.autosensMin) <= 0.0015)
-            HourAdvice(h, cur, new, if (held != null) cur else new, held, finalConf, swing, unsteady, limited)
+            HourAdvice(h, cur, new, if (held != null) cur else new, held, finalConf, swing, unsteady, limited, result.daysTuned, untuned)
         }
         return AutotuneAdvice(
             hours, result.original.isf, result.tuned.isf, result.original.ic, result.tuned.ic, result.daysTuned, result.mealsUsed, result.isfPoints,

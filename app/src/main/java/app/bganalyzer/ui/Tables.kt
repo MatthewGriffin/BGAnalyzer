@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 
 /** One table row: cells share the width by weight, and a rule is drawn under it. */
 @Composable
-internal fun TableRow(cells: List<String>, weights: List<Float>, header: Boolean = false, colours: List<androidx.compose.ui.graphics.Color?> = emptyList(), note: String? = null, boldColumn: Int = 2) {
+internal fun TableRow(cells: List<String>, weights: List<Float>, header: Boolean = false, colours: List<androidx.compose.ui.graphics.Color?> = emptyList(), note: String? = null, noteIsWarning: Boolean = true, boldColumn: Int = 2) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             cells.forEachIndexed { i, text ->
@@ -28,7 +28,7 @@ internal fun TableRow(cells: List<String>, weights: List<Float>, header: Boolean
                 )
             }
         }
-        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 6.dp)) }
+        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (noteIsWarning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp)) }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.bganalyzer.R
 import app.bganalyzer.autotune.AutotuneAdvisor
+import app.bganalyzer.autotune.ConfidenceWhy
 import app.bganalyzer.autotune.HourAdvice
 import app.bganalyzer.autotune.HourVerdict
 import app.bganalyzer.domain.Confidence
@@ -102,11 +103,29 @@ internal fun HourRow(h: HourAdvice, lastRun: Double?, unit: GlucoseUnit) {
     val change = if (h.current > 0) (shown / h.current - 1) * 100 else 0.0
     fun rate(x: Double) = String.format(Locale.getDefault(), "%.2f", x)
     val rounded = AutotuneAdvisor.roundToPumpStep(h.suggested)
+    val why = ConfidenceWhy.of(h)
+    val whyText = when (why) {
+        ConfidenceWhy.FEW_DAYS -> stringResource(R.string.why_few_days, h.daysUsed)
+        ConfidenceWhy.MOSTLY_FILLED -> stringResource(R.string.why_mostly_filled, h.filledDays, h.daysUsed)
+        ConfidenceWhy.UNDER_TEN_DAYS -> stringResource(R.string.why_under_ten, h.daysUsed, AutotuneAdvisor.HIGH_MIN_DAYS)
+        ConfidenceWhy.SOME_FILLED -> stringResource(R.string.why_some_filled, h.filledDays, h.daysUsed)
+        ConfidenceWhy.FULL -> stringResource(R.string.why_full, h.daysUsed)
+    }
+    val direction = when {
+        change >= 10 -> stringResource(R.string.autotune_why_up)
+        change <= -10 -> stringResource(R.string.autotune_why_down)
+        else -> null
+    }
+    // Every row says why it has its label: first the verdict's reason, then anything else worth knowing
+    val reason = when {
+        h.heldReason != null -> stringResource(R.string.autotune_held, rate(AutotuneAdvisor.roundToPumpStep(h.tuned)), h.heldReason)
+        v == HourVerdict.NO_CHANGE -> stringResource(R.string.why_no_change, whyText)
+        v == HourVerdict.SUPPORTED -> listOfNotNull(direction, stringResource(R.string.why_supported, whyText.lowerFirst())).joinToString(" ")
+        v == HourVerdict.CAUTION -> listOfNotNull(direction, stringResource(R.string.why_caution, whyText.lowerFirst())).joinToString(" ")
+        else -> stringResource(R.string.why_not_recommended, whyText.lowerFirst())
+    }
     val notes = listOfNotNull(
-        h.heldReason?.let { stringResource(R.string.autotune_held, rate(AutotuneAdvisor.roundToPumpStep(h.tuned)), it) },
-        if (v != HourVerdict.NO_CHANGE && h.heldReason == null && h.confidence == Confidence.LOW) stringResource(R.string.verdict_low_data) else null,
-        if (h.heldReason == null && change >= 10) stringResource(R.string.autotune_why_up) else null,
-        if (h.heldReason == null && change <= -10) stringResource(R.string.autotune_why_down) else null,
+        reason,
         lastRun?.takeIf { kotlin.math.abs(it - rounded) >= 0.1 }?.let { stringResource(R.string.autotune_last_run_row, rate(it)) },
         if (h.limited && h.heldReason == null && v != HourVerdict.NO_CHANGE) stringResource(R.string.autotune_limited) else null,
         if (h.unsteady && h.swingMgdlPerHour != null) stringResource(R.string.autotune_unsteady, unit.format(h.swingMgdlPerHour), unit.label) else null,
@@ -127,7 +146,10 @@ internal fun HourRow(h: HourAdvice, lastRun: Double?, unit: GlucoseUnit) {
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (v == HourVerdict.SUPPORTED || v == HourVerdict.CAUTION) FontWeight.SemiBold else FontWeight.Normal,
             )
-            if (notes.isNotEmpty()) Text(notes.joinToString(" "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(notes.joinToString(" "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
+
+/** For text that follows a colon. */
+private fun String.lowerFirst() = replaceFirstChar { it.lowercase() }
